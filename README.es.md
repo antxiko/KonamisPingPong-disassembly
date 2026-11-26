@@ -32,7 +32,7 @@ El cartucho **no** se distribuye. Hay que ponerlo en la raíz como
 
 Traza el flujo, escribe el listado, lo reensambla y comprueba que el resultado
 es la ROM byte a byte; después pasa las comprobaciones de sanidad y los tests.
-Ver [Empezar](https://antxiko.github.io/KonamisPingPong-disassembly/es/EMPEZAR.html).
+Ver [Empezar](https://antxiko.github.io/KonamisPingPong-disassembly/es/POR-DENTRO.html).
 
 ## Algo de lo que apareció
 
@@ -50,7 +50,7 @@ Ver [Empezar](https://antxiko.github.io/KonamisPingPong-disassembly/es/EMPEZAR.h
   **Manuel Pazos**.
 
 Todo ello, con la medida al lado de cada afirmación, en
-[Hallazgos](https://antxiko.github.io/KonamisPingPong-disassembly/es/HALLAZGOS.html).
+[Hallazgos](https://antxiko.github.io/KonamisPingPong-disassembly/es/CURIOSIDADES.html).
 
 ## Las imágenes están dibujadas desde la ROM
 

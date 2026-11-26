@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>La música — Konami&#x27;s Ping Pong (Konami, 1985)</title>
+<title>{{ page.title }} — Konami's Ping Pong (Konami, 1985)</title>
 <style>
 :root{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;--linea:#23262e;
   --rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}
@@ -82,44 +82,6 @@ footer{margin-top:5rem;padding-top:1.5rem;border-top:1px solid var(--linea);
 .galeria figcaption{color:var(--suave);font-size:13px;margin-top:.5rem}
 audio{display:block;width:100%;max-width:640px;margin:.75rem 0 1.5rem}
 </style>
-<div class="w"><nav class="top"><a href="index.html">Portada</a><a href="EMPEZAR.html">Empezar</a><a href="EL-JUEGO.html">El juego</a><a href="EL-CARTUCHO.html">El cartucho</a><a href="EL-CODIGO.html">El código</a><a href="LA-MUSICA.html" style=color:var(--tinta)>La música</a><a href="HALLAZGOS.html">Hallazgos</a><a href="EN-EL-EMULADOR.html">En el emulador</a><a href="PREGUNTAS-ABIERTAS.html">Preguntas abiertas</a><a href="../THE-MUSIC.html" style="margin-left:auto;color:var(--oro)">English</a></nav>
-<h1 id="la-musica">La música</h1>
-<p>Todo lo que suena aquí sale de ejecutar el motor de sonido del cartucho (<code>late_el_sonido</code>, 0x5195, y <code>arranca_melodia</code>, 0x5113, que le reparte los canales; lo llama la interrupción) en un Z80 emulado, cuadro a cuadro y a 60 por segundo, igual que lo llama el juego. Lo que el motor escribe en el PSG pasa a sonido con un AY-3-8910 (<code>tools/musica.py</code>). Cada MP3 es la pieza entera hasta donde vuelve a empezar, más 8 segundos de la vuelta apagándose; las que no se repiten acaban donde acaba el motor.</p>
-<h2 id="cotejado-con-openmsx">Cotejado con openMSX</h2>
-<p>Las escrituras al PSG se han comparado cuadro a cuadro con las de openMSX (C-BIOS MSX1 japonés). En todos los cuadros el PSG queda igual:</p>
-<ul><li>la pieza 0xAE entera, 194 cuadros;</li><li>la pieza 0xA5, sus primeros 221 cuadros de 318.</li></ul>
-<p>El timbre no está cotejado: es el de un AY-3-8910 de manual, no una grabación del emulador. Las sondas están en <code>tools/omsx_psg.tcl</code> y <code>tools/coteja_psg.py</code>.</p>
-<h2 id="como-se-pide-una-pieza">Cómo se pide una pieza</h2>
-<p><code>arranca_melodia</code> recibe el número en A y respeta la melodia que ya suene; <code>suena_si_hay_partida</code> hace lo mismo solo en partida (bit 6 de 0xE002). Los números bajos son efectos y del 0x97 en adelante hay música. Cada voz ocupa quince bytes desde 0xE010 y 0xE03D guarda la copia del mezclador del PSG, que el arranque deja en 0xB8. Las pistas «de la tabla» están en la tabla de pistas pero ninguna rutina las pide con un <code>ld a</code>; se omiten la 0xA6, la 0xA7 y la 0xAC, de minutos de duración y casi sin notas.</p>
-<h2 id="las-musicas">Las músicas</h2>
-<p><b>La pieza del 0x42E2</b> (0xA5)</p>
-<p>Lo pide <code>L_42E2</code>; dura 5,3 s.</p>
-<audio controls preload="none" src="../audio/musica_A5.mp3?v=ad3ee796"></audio>
-<p><b>La pieza del 0x6921</b> (0xAE)</p>
-<p>Lo pide <code>L_6921</code>; dura 3,2 s.</p>
-<audio controls preload="none" src="../audio/musica_AE.mp3?v=9aee56bc"></audio>
-<p><b>Pista 0xA3 de la tabla</b> (0xA3)</p>
-<p>Lo pide ninguna llamada directa: está en la tabla de pistas; dura 25,6 s.</p>
-<audio controls preload="none" src="../audio/musica_A3.mp3?v=0921c777"></audio>
-<p><b>Pista 0xA4 de la tabla</b> (0xA4)</p>
-<p>Lo pide ninguna llamada directa: está en la tabla de pistas; dura 25,6 s.</p>
-<audio controls preload="none" src="../audio/musica_A4.mp3?v=8dd7c5d2"></audio>
-<p><b>Pista 0xAD de la tabla</b> (0xAD)</p>
-<p>Lo pide ninguna llamada directa: está en la tabla de pistas; dura 3,2 s.</p>
-<audio controls preload="none" src="../audio/musica_AD.mp3?v=23630620"></audio>
-<p><b>Pista 0xAF de la tabla</b> (0xAF)</p>
-<p>Lo pide ninguna llamada directa: está en la tabla de pistas; dura 5,2 s.</p>
-<audio controls preload="none" src="../audio/musica_AF.mp3?v=90b0570b"></audio>
-<p><b>Pista 0xB0 de la tabla</b> (0xB0)</p>
-<p>Lo pide ninguna llamada directa: está en la tabla de pistas; dura 5,2 s.</p>
-<audio controls preload="none" src="../audio/musica_B0.mp3?v=65f8aafc"></audio>
-<p><b>Pista 0xB1 de la tabla</b> (0xB1)</p>
-<p>Lo pide ninguna llamada directa: está en la tabla de pistas; dura 5,2 s.</p>
-<audio controls preload="none" src="../audio/musica_B1.mp3?v=9b8e09e7"></audio>
-<p><b>Pista 0xB2 de la tabla</b> (0xB2)</p>
-<p>Lo pide ninguna llamada directa: está en la tabla de pistas; dura 5,2 s.</p>
-<audio controls preload="none" src="../audio/musica_B2.mp3?v=4d9fe5c6"></audio>
-<p><b>Pista 0xB3 de la tabla</b> (0xB3)</p>
-<p>Lo pide ninguna llamada directa: está en la tabla de pistas; dura 5,2 s.</p>
-<audio controls preload="none" src="../audio/musica_B3.mp3?v=8fea822d"></audio>
+<div class="w"><nav class="top"><a href="index.html"{% if page.name == "index.md" %} style=color:var(--tinta){% endif %}>Portada</a><span style="opacity:.35">|</span><a href="EL-JUEGO.html"{% if page.name == "EL-JUEGO.md" %} style=color:var(--tinta){% endif %}>El juego</a><a href="LAS-IMAGENES.html"{% if page.name == "LAS-IMAGENES.md" %} style=color:var(--tinta){% endif %}>Lo que el cartucho dibuja</a><a href="LA-MUSICA.html"{% if page.name == "LA-MUSICA.md" %} style=color:var(--tinta){% endif %}>La m&#250;sica</a><span style="opacity:.35">|</span><a href="CURIOSIDADES.html"{% if page.name == "CURIOSIDADES.md" %} style=color:var(--tinta){% endif %}>Curiosidades</a><span style="opacity:.35">|</span><a href="POR-DENTRO.html"{% if page.name == "POR-DENTRO.md" %} style=color:var(--tinta){% endif %}>Por dentro</a><a href="../{% case page.name %}{% when "EL-JUEGO.md" %}THE-GAME.html{% when "LAS-IMAGENES.md" %}THE-PICTURES.html{% when "LA-MUSICA.md" %}THE-MUSIC.html{% when "CURIOSIDADES.md" %}CURIOSITIES.html{% when "POR-DENTRO.md" %}UNDER-THE-HOOD.html{% else %}index.html{% endcase %}" style="margin-left:auto;color:var(--oro)">English</a></nav>
+{{ content }}
 <footer><p><em>Konami's Ping Pong</em> lo publico Konami para MSX en 1985; su numero de catalogo es RC-731 y son 16 KB. Todos los derechos sobre el juego siguen siendo de sus titulares. Este trabajo es de preservacion, estudio y documentacion, y la imagen del cartucho no se distribuye.</p></footer></div>

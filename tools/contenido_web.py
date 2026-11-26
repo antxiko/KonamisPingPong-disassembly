@@ -14,233 +14,6 @@ Todas las cifras de aqui estan medidas sobre este cartucho, con las
 herramientas de tools/, y no copiadas de ningun otro proyecto.
 """
 
-HALLAZGOS = {
-    "es": [
-        ("La mitad derecha de la mesa no esta guardada",
-         "<p>La pista se dibuja una sola vez, y la otra mitad sale de "
-         "<b>reflejarla</b>. La rutina de <code>0x7060</code> copia 768 bytes "
-         "de VRAM a VRAM pasando cada uno por <code>0x47A6</code>, que le da "
-         "la vuelta a sus ocho bits con ocho <code>rr c / rla</code>. El "
-         "bucle que la llama recupera el origen con un <code>pop</code> en "
-         "cada vuelta y solo sube el destino, asi que el mismo trozo se "
-         "refleja en los tres tercios de la pantalla.</p>"
-         "<p>Se ve en la hoja de patrones: donde el primer tercio pone "
-         "<b>KONAMI</b>, el reflejo pone <b>IMANOK</b>.</p>"),
-
-        ("Cuarenta fotogramas que llevan detras el puntero a sus patrones",
-         "<p>Los munecos no tienen una tabla de graficos. Cada fotograma es "
-         "<code>[dy, dx, patron]</code> por sprite, un <code>0x81</code> si "
-         "lleva menos de los que pide el bucle, y <b>pegado detras, el "
-         "puntero a su propio bloque comprimido</b>. El descompresor de "
-         "<code>0x5E9B</code> no recibe el bloque: lo saca de ahi.</p>"
-         "<p>De ese puntero salen los 3.135 bytes de "
-         "<code>0x73A7..0x7D25</code>, y encaja por dos caminos "
-         "independientes: encadenando bloques desde <code>0x73A7</code> la "
-         "cadena cae <b>exactamente</b> en <code>0x7D26</code> en cuarenta "
-         "saltos, y los cuarenta punteros de los fotogramas son uno por uno "
-         "esos cuarenta arranques. Veinte para el jugador de cerca y veinte "
-         "para el del fondo.</p>"),
-
-        ("El reglamento del tenis de mesa, en BCD",
-         "<p>El tanteo se lleva en decimal codificado: <code>0x6760</code> "
-         "suma con <code>add a,001h / daa</code>. Leyendolo asi, las reglas "
-         "salen enteras y son las de verdad:</p>"
-         "<ul><li>el set se gana a <b>21</b> (<code>cp 021h</code>)</li>"
-         "<li>hay que <b>ganar por dos</b>, y si los dos llegan a 21 el "
-         "marcador vuelve a cero</li>"
-         "<li><b>deuce</b> al empate a 20 (<code>cp 020h</code>)</li>"
-         "<li>el <b>saque cambia cada cinco puntos</b>: <code>0x683D</code> "
-         "suma los dos tanteos, hace <code>daa</code> y mira si el digito de "
-         "las unidades es 0 o 5</li>"
-         "<li>y en el set decisivo se <b>cambia de campo a los 10</b></li></ul>"
-         "<p>La comprobacion de los dos puntos de diferencia acepta "
-         "<code>0x02</code> <b>y tambien 0x08</b>, y no es un error: la resta "
-         "es binaria sobre BCD, asi que 21 menos 19 da <code>0x08</code> y "
-         "son dos puntos igual.</p>"),
-
-        ("Una tabla de seno para la pelota",
-         "<p><code>0x6EAD</code> son 92 bytes que suben de 12 a 255, bajan, "
-         "pasan por cero y vuelven a subir. Que es un seno esta medido: los "
-         "31 valores del primer cuarto contra "
-         "<code>255&middot;sin(i&middot;90/31)</code> se desvian <b>4,7 como "
-         "mucho</b>, sobre un recorrido de 255.</p>"
-         "<p>Y los dos sitios que la leen, <code>0x6E99</code> y "
-         "<code>0x6EA3</code>, estan separados <b>31 posiciones</b>: un cuarto "
-         "de onda. De una sola tabla salen el seno y el coseno.</p>"),
-
-        ("El despacho va en dos niveles, y el segundo no gasta tabla",
-         "<p>La escena la reparte el despachador de <code>0x4062</code> con "
-         "una tabla <b>pegada detras del <code>call</code></b>: el "
-         "<code>pop hl</code> recupera su propia direccion de retorno, que es "
-         "donde empieza la tabla.</p>"
-         "<p>Pero la SUBescena no gasta tabla: se elige bajando por una "
-         "<b>cadena de <code>djnz</code></b>, cada uno de dos bytes, y el "
-         "trozo que corre es aquel en que B llega a cero. Veinticinco "
-         "escalones en cincuenta bytes.</p>"),
-
-        ("Un interprete de rotulos con cuatro puertas",
-         "<p>El mismo bucle sirve para las cuatro combinaciones de lo que "
-         "puede variar: si lee del guion la direccion de destino o le llega "
-         "ya puesta, y si la mascara deja pasar los bytes o escribe ceros.</p>"
-         "<ul><li><code>0x4764</code> cabecera si, pinta</li>"
-         "<li><code>0x476C</code> cabecera no, con todo puesto</li>"
-         "<li><code>0x475C</code> cabecera no, pinta</li>"
-         "<li><code>0x4760</code> cabecera si, <b>BORRA</b></li></ul>"
-         "<p>La cuarta es la buena: con la mascara a cero, el mismo guion que "
-         "escribio el rotulo lo borra dejando su geometria.</p>"),
-
-        ("La perspectiva, con multiplicaciones y una division a mano",
-         "<p>El Z80 no multiplica ni divide. <code>0x6BA1</code> convierte las "
-         "tres coordenadas de la mesa en fila y columna de pantalla con dos "
-         "rutinas propias -<code>0x6F65</code> multiplica sumando y "
-         "desplazando ocho veces, <code>0x6F88</code> divide restando y "
-         "desplazando dieciseis- y tres factores fijos: <code>0xD4</code> para "
-         "la profundidad, <code>0xBF</code> para la anchura y <code>0x8E</code> "
-         "para la fila.</p>"
-         "<p>Y el tamano de la pelota no se calcula: sale de dos tablas de "
-         "cinco patrones, elegidas por la altura contra cuatro escalones.</p>"),
-
-        ("La marca oculta de Konami",
-         "<p>Los ultimos quince bytes del cartucho son el titulo en katakana "
-         "-<b>&#12467;&#12490;&#12511;&#12398;&#12500;&#12531;&#12509;&#12531;"
-         "</b>, Konami no Ping Pong-, su longitud <code>0x0C</code> y el "
-         "<code>0x31</code> de <b>RC-731</b>. Delante van 70 bytes de "
-         "<code>0xFF</code>: lo que sobro del cartucho.</p>"
-         "<p>Esa marca la descubrio <b>Manuel Pazos</b>, y de el es el "
-         "hallazgo.</p>"),
-
-        ("El mismo armazon que Road Fighter",
-         "<p>No es parecido: es el mismo, pieza por pieza. El despachador con "
-         "la tabla pegada detras, las dos sumas de 8 sobre 16 bits, el "
-         "interprete de rotulos, el descompresor y su bucle de tercios.</p>"
-         "<p>Y los <b>ocho bytes de los registros del VDP son identicos</b>, "
-         "uno por uno: <code>02 E2 0E 7F 07 76 03 E4</code>. Dejan la VRAM al "
-         "reves de lo acostumbrado -el COLOR abajo, en <code>0x0000</code>, y "
-         "los PATRONES arriba, en <code>0x2000</code>- porque R3 y R4 no son "
-         "direcciones sino base y mascara.</p>"),
-
-        ("Dos escrituras que no llegan a ninguna parte",
-         "<p><code>0x4013</code> escribe en <code>0x40EE</code> y "
-         "<code>0x4052</code> en <code>0x40F8</code>. Las dos direcciones "
-         "caen <b>dentro de la propia ROM</b>, que no admite escritura: los "
-         "dos <code>ld</code> se ejecutan en cada partida y no cambian "
-         "nada.</p>"),
-    ],
-    "en": [
-        ("The right half of the table is not stored anywhere",
-         "<p>The court is drawn once, and the other half comes from "
-         "<b>mirroring it</b>. The routine at <code>0x7060</code> copies 768 "
-         "bytes from VRAM to VRAM, passing each one through "
-         "<code>0x47A6</code>, which reverses its eight bits with eight "
-         "<code>rr c / rla</code> pairs. The loop that calls it restores the "
-         "source with a <code>pop</code> on every pass and only advances the "
-         "destination, so the same chunk is mirrored into all three thirds of "
-         "the screen.</p>"
-         "<p>You can see it in the pattern sheet: where the first third reads "
-         "<b>KONAMI</b>, the mirror reads <b>IMANOK</b>.</p>"),
-
-        ("Forty frames, each carrying the pointer to its own patterns",
-         "<p>The players have no graphics table. Each frame is "
-         "<code>[dy, dx, pattern]</code> per sprite, an <code>0x81</code> if "
-         "it uses fewer than the loop asks for, and <b>right behind it, the "
-         "pointer to its own compressed block</b>. The decompressor at "
-         "<code>0x5E9B</code> is not handed the block: it fetches it from "
-         "there.</p>"
-         "<p>That pointer accounts for the 3,135 bytes of "
-         "<code>0x73A7..0x7D25</code>, and it checks out two independent "
-         "ways: chaining blocks from <code>0x73A7</code> lands "
-         "<b>exactly</b> on <code>0x7D26</code> in forty steps, and the forty "
-         "pointers held by the frames are, one by one, those forty starts. "
-         "Twenty for the near player and twenty for the far one.</p>"),
-
-        ("The whole of table tennis scoring, in BCD",
-         "<p>The score is kept in binary-coded decimal: <code>0x6760</code> "
-         "adds with <code>add a,001h / daa</code>. Read that way, the rules "
-         "come out complete, and they are the real ones:</p>"
-         "<ul><li>a game is won at <b>21</b> (<code>cp 021h</code>)</li>"
-         "<li>you must <b>win by two</b>, and if both reach 21 the score "
-         "resets</li>"
-         "<li><b>deuce</b> at 20-all (<code>cp 020h</code>)</li>"
-         "<li>the <b>service changes every five points</b>: "
-         "<code>0x683D</code> adds both scores, runs <code>daa</code> and "
-         "checks whether the units digit is 0 or 5</li>"
-         "<li>and in the deciding game the players <b>change ends at "
-         "10</b></li></ul>"
-         "<p>The two-point-lead check accepts <code>0x02</code> <b>and also "
-         "0x08</b>, and that is not a bug: the subtraction is binary over "
-         "BCD, so 21 minus 19 gives <code>0x08</code> and is still two "
-         "points.</p>"),
-
-        ("A sine table for the ball",
-         "<p><code>0x6EAD</code> holds 92 bytes that climb from 12 to 255, "
-         "come back down, pass through zero and climb again. That it is a "
-         "sine is measured, not assumed: the 31 values of the first quarter "
-         "against <code>255&middot;sin(i&middot;90/31)</code> are off by "
-         "<b>4.7 at most</b>, over a range of 255.</p>"
-         "<p>And the two places that read it, <code>0x6E99</code> and "
-         "<code>0x6EA3</code>, sit <b>31 entries apart</b>: a quarter of a "
-         "wave. One table gives both sine and cosine.</p>"),
-
-        ("Dispatch happens on two levels, and the second uses no table",
-         "<p>The scene is dispatched by <code>0x4062</code> through a table "
-         "<b>glued right behind the <code>call</code></b>: the "
-         "<code>pop hl</code> retrieves its own return address, which is "
-         "where the table starts.</p>"
-         "<p>But the SUBscene uses no table at all: it is picked by walking "
-         "down a <b>chain of <code>djnz</code></b>, two bytes each, and the "
-         "block that runs is the one where B hits zero. Twenty-five steps in "
-         "fifty bytes.</p>"),
-
-        ("A label interpreter with four doors",
-         "<p>One loop covers all four combinations of what can vary: whether "
-         "it reads the destination address from the script or gets it "
-         "ready-made, and whether the mask lets the bytes through or writes "
-         "zeros.</p>"
-         "<ul><li><code>0x4764</code> header yes, paints</li>"
-         "<li><code>0x476C</code> header no, everything ready</li>"
-         "<li><code>0x475C</code> header no, paints</li>"
-         "<li><code>0x4760</code> header yes, <b>ERASES</b></li></ul>"
-         "<p>The fourth is the clever one: with the mask at zero, the very "
-         "script that wrote the label erases it, keeping its shape.</p>"),
-
-        ("Perspective, with multiplication and a division done by hand",
-         "<p>The Z80 can neither multiply nor divide. <code>0x6BA1</code> "
-         "turns the three table coordinates into a screen row and column "
-         "using two routines of its own -<code>0x6F65</code> multiplies by "
-         "adding and shifting eight times, <code>0x6F88</code> divides by "
-         "subtracting and shifting sixteen- and three fixed factors: "
-         "<code>0xD4</code> for depth, <code>0xBF</code> for width and "
-         "<code>0x8E</code> for the row.</p>"
-         "<p>The ball's size is not computed: it comes from two tables of "
-         "five patterns, picked by testing its height against four "
-         "thresholds.</p>"),
-
-        ("Konami's hidden mark",
-         "<p>The last fifteen bytes of the cartridge are the title in katakana "
-         "-<b>&#12467;&#12490;&#12511;&#12398;&#12500;&#12531;&#12509;&#12531;"
-         "</b>, Konami no Ping Pong-, its length <code>0x0C</code> and the "
-         "<code>0x31</code> of <b>RC-731</b>. Before them sit 70 bytes of "
-         "<code>0xFF</code>: whatever was left over of the cartridge.</p>"
-         "<p>That mark was discovered by <b>Manuel Pazos</b>, and the finding "
-         "is his.</p>"),
-
-        ("The same skeleton as Road Fighter",
-         "<p>Not similar: the same, piece by piece. The dispatcher with the "
-         "table glued behind it, the two 8-over-16-bit adds, the label "
-         "interpreter, the decompressor and its thirds loop.</p>"
-         "<p>And the <b>eight VDP register bytes are identical</b>, one by "
-         "one: <code>02 E2 0E 7F 07 76 03 E4</code>. They lay out VRAM the "
-         "other way round from the usual -COLOUR low, at <code>0x0000</code>, "
-         "and PATTERNS high, at <code>0x2000</code>- because R3 and R4 are "
-         "not addresses but a base and a mask.</p>"),
-
-        ("Two writes that go nowhere",
-         "<p><code>0x4013</code> writes to <code>0x40EE</code> and "
-         "<code>0x4052</code> to <code>0x40F8</code>. Both addresses fall "
-         "<b>inside the ROM itself</b>, which cannot be written: the two "
-         "<code>ld</code>s run on every game and change nothing.</p>"),
-    ],
-}
 
 GALERIA = [
     ("titulo.png",
@@ -298,3 +71,85 @@ GALERIA = [
      "their five sizes, the net and the bats. The players are not here: their "
      "forty frames are decompressed one at a time, as needed."),
 ]
+
+NOMBRE = "Konami's Ping Pong"
+
+ANIO = 1985
+
+REPOSITORIO = 'https://github.com/antxiko/KonamisPingPong-disassembly'
+CODIGO = 7676
+COMENTARIOS = 2503
+DATOS = 8708
+DENSIDAD = '64,3'
+DENSIDAD_EN = '64.3'
+ESTILO = '\n:root{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;--linea:#23262e;\n  --rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}\n@media (prefers-color-scheme:light){:root{--tinta:#191a1e;--suave:#5a5d66;--fondo:#e9e7e1;\n  --panel:#f7f6f2;--linea:#d0cdc5;--rojo:#b23f34;--cyan:#1c6b7c;--verde:#2b7734;--oro:#8a7420}}\n:root[data-theme="dark"]{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;\n  --linea:#23262e;--rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}\n:root[data-theme="light"]{--tinta:#191a1e;--suave:#5a5d66;--fondo:#e9e7e1;--panel:#f7f6f2;\n  --linea:#d0cdc5;--rojo:#b23f34;--cyan:#1c6b7c;--verde:#2b7734;--oro:#8a7420}\n*{box-sizing:border-box}\nbody{margin:0;background:var(--fondo);color:var(--tinta);padding:0 1.25rem 6rem;\n  font:15px/1.7 ui-monospace,"SF Mono",Menlo,Consolas,monospace}\n.w{max-width:1120px;margin:0 auto}\n.n{max-width:68ch}\nh1,h2,h3,h4{font-weight:400;text-wrap:balance}\na{color:var(--cyan)}\nimg{image-rendering:pixelated;max-width:100%;height:auto;display:block}\nheader.top{display:flex;flex-direction:column;align-items:center;gap:1.5rem;\n  padding:4rem 0 2rem;text-align:center}\nheader.top img{width:min(100%,642px)}\n.claim{max-width:60ch;color:var(--suave);font-size:1.05rem}\n.claim b{color:var(--tinta);font-weight:400}\n.ficha{display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.5rem;width:100%;\n  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);\n  border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);padding:.85rem 0}\n.ficha b{color:var(--rojo);font-weight:400}\nnav{display:flex;flex-wrap:wrap;gap:1.25rem;justify-content:center;padding:1.25rem 0;\n  font-size:12px;letter-spacing:.08em;text-transform:uppercase}\nnav a{color:var(--suave);text-decoration:none;border-bottom:1px solid transparent}\nnav a:hover,nav a:focus{color:var(--tinta);border-bottom-color:var(--rojo)}\nnav.docs{border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);\n  margin-bottom:1rem}\nsection{margin-top:4.5rem;scroll-margin-top:1rem}\nsection>h2{font-size:1rem;letter-spacing:.1em;text-transform:uppercase;\n  border-left:3px solid var(--rojo);padding-left:.9rem;margin:0 0 1.5rem}\n.cifras{display:grid;gap:1px;background:var(--linea);border:1px solid var(--linea);\n  grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}\n.cifra{background:var(--panel);padding:1.1rem}\n.cifra b{display:block;font-size:1.7rem;color:var(--oro);font-weight:400;\n  font-variant-numeric:tabular-nums;line-height:1.2}\n.cifra span{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--suave)}\n.hall{border-top:1px solid var(--linea);padding-top:1.75rem;margin-top:2.5rem}\n.hall:first-of-type{border-top:0;padding-top:0;margin-top:0}\n.hall h3{margin:0 0 .75rem;font-size:1.15rem;color:var(--rojo)}\n.hall h4{color:var(--oro);margin:1.5rem 0 .5rem;font-size:.95rem}\n.hall p{margin:0 0 1rem}\npre.asm{background:var(--panel);border-left:2px solid var(--verde);margin:1.25rem 0;\n  padding:1rem 1.1rem;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--tinta)}\n.par{display:grid;gap:1.25rem;grid-template-columns:1fr}\n@media(min-width:820px){.par{grid-template-columns:1fr 1fr}}\n.par figure{margin:0}\ntable{border-collapse:collapse;width:100%;margin:1.25rem 0;font-size:13px;display:block;\n  overflow-x:auto}\nth,td{text-align:left;padding:.5rem .75rem;border-bottom:1px solid var(--linea)}\nth{color:var(--suave);font-weight:400;font-size:11px;letter-spacing:.07em;text-transform:uppercase}\ntd.num{font-variant-numeric:tabular-nums;color:var(--oro)}\n.nivel{margin-top:2rem}\n.nivel h3{margin:0 0 .9rem;font-size:.95rem;letter-spacing:.06em;text-transform:uppercase}\n.nivel em{color:var(--cyan);font-style:normal}\n.sep{color:var(--suave);margin:0 .6rem}\n.rejilla{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}\n.rejilla figure{margin:0;background:var(--panel);box-shadow:0 0 0 1px var(--linea)}\n.rejilla figcaption{display:flex;justify-content:space-between;padding:.45rem .65rem;\n  font-size:11px;color:var(--suave);border-top:1px solid var(--linea)}\n.dir{font-variant-numeric:tabular-nums;color:var(--verde)}\nfooter{margin-top:5rem;padding-top:1.5rem;border-top:1px solid var(--linea);\n  color:var(--suave);font-size:12px}\n\n/* Aviso de trabajo en curso: tiene que verse antes que las cifras, porque un\n   100% mal leido hace mas dano que no ponerlo. */\n.aviso{background:#3a2a10;border-left:3px solid var(--oro);margin:1.5rem auto;\n  padding:1rem 1.2rem;max-width:900px;border-radius:4px}\n.aviso p{margin:0;color:var(--tinta);font-size:15px;line-height:1.65}\n.galeria{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));\n  gap:1.5rem;margin:1.5rem 0}\n.galeria figure{margin:0}\n.galeria img{width:100%;height:auto;image-rendering:pixelated;\n  border:1px solid var(--linea);border-radius:3px}\n.galeria figcaption{color:var(--suave);font-size:13px;margin-top:.5rem}\naudio{display:block;width:100%;max-width:640px;margin:.75rem 0 1.5rem}\n'
+INSTRUCCIONES = 3893
+RUTINAS = 548
+
+EDITOR = 'Konami'
+
+PORTADA = {
+    'es': dict(
+        titulo="Konami's Ping Pong - desensamblado comentado",
+        claim='Una mesa cuya mitad derecha no esta guardada -se dibuja reflejando la izquierda byte a byte-, cuarenta fotogramas que llevan pegado detras el puntero a sus propios patrones, y el reglamento del tenis de mesa entero escrito en BCD.',
+        ficha=['Konami - <b>(c) Konami 1985</b>', 'Cartucho <b>RC-731</b>, 16 KB', 'MSX1 - <b>pagina 1</b>', 'Volcado <b>8e0f57b2...</b>'],
+        h_num='El cartucho en cifras',
+        cifras=[('100 %', 'del binario explicado'), ('548', 'rutinas con nombre'), ('64,3 %', 'del listado comentado'), ('7.676', 'bytes de codigo'), ('8.708', 'bytes de datos'), ('0', 'bytes sin identificar')],
+        pie_leg='Esto es trabajo de documentacion y preservacion: el codigo y los graficos siguen siendo de sus autores y de Konami, y la imagen del cartucho no se distribuye.',
+        aviso='<b>Aqui no hay ninguna captura.</b> Todas las imagenes estan <b>dibujadas desde los bytes de la ROM</b>, ejecutando en Python los dos interpretes de guiones que corre el Z80. El listado y las cifras se reproducen con <code>make</code>, y el reensamblado devuelve la ROM <b>byte a byte</b>.',
+    ),
+    'en': dict(
+        titulo="Konami's Ping Pong - a commented disassembly",
+        claim='A table whose right half is not stored anywhere -it is drawn by mirroring the left one byte by byte-, forty frames each carrying the pointer to its own patterns right behind it, and the whole of table tennis scoring written in BCD.',
+        ficha=['Konami - <b>(c) Konami 1985</b>', 'An <b>RC-731</b> 16 KB cartridge', 'MSX1 - <b>page 1</b>', 'Dump <b>8e0f57b2...</b>'],
+        h_num='The cartridge in numbers',
+        cifras=[('100%', 'of the binary explained'), ('548', 'named routines'), ('64.3%', 'of the listing commented'), ('7,676', 'bytes of code'), ('8,708', 'bytes of data'), ('0', 'bytes unidentified')],
+        pie_leg='This is documentation and preservation work: the code and artwork still belong to their authors and to Konami, and the cartridge image is not distributed.',
+        aviso='<b>Not one capture here.</b> Every picture is <b>drawn from the bytes of the ROM</b>, by running in Python the same two script interpreters the Z80 runs. The listing and the numbers are reproducible with <code>make</code>, and reassembling gives back the ROM <b>byte for byte</b>.',
+    ),
+}
+
+# La portada: las cifras y el pie tal como estaban
+for _i, _c in {'es': ([('100 %', 'del binario explicado'), ('548', 'rutinas con nombre'), ('64,3 %', 'del listado comentado'), ('7.676', 'bytes de codigo'), ('8.708', 'bytes de datos'), ('0', 'bytes sin identificar')], 'El cartucho en cifras', 'Esto es trabajo de documentacion y preservacion: el codigo y los graficos siguen siendo de sus autores y de Konami, y la imagen del cartucho no se distribuye.'), 'en': ([('100%', 'of the binary explained'), ('548', 'named routines'), ('64.3%', 'of the listing commented'), ('7,676', 'bytes of code'), ('8,708', 'bytes of data'), ('0', 'bytes unidentified')], 'The cartridge in numbers', 'This is documentation and preservation work: the code and artwork still belong to their authors and to Konami, and the cartridge image is not distributed.')}.items():
+    PORTADA[_i]["cifras"] = _c[0]
+    PORTADA[_i]["h_num"] = _c[1]
+    PORTADA[_i]["pie_leg"] = _c[2]
+PORTADA['es']['aviso'] = '<b>Aqui no hay ninguna captura.</b> Todas las imagenes estan <b>dibujadas desde los bytes de la ROM</b>, ejecutando en Python los dos interpretes de guiones que corre el Z80. El listado y las cifras se reproducen con <code>make</code>, y el reensamblado devuelve la ROM <b>byte a byte</b>.'
+PORTADA['en']['aviso'] = '<b>Not one capture here.</b> Every picture is <b>drawn from the bytes of the ROM</b>, by running in Python the same two script interpreters the Z80 runs. The listing and the numbers are reproducible with <code>make</code>, and reassembling gives back the ROM <b>byte for byte</b>.'
+
+PAGINAS = [
+    [('THE-GAME.html', 'EL-JUEGO.html', 'The game', 'El juego',
+      'what the game is and how it plays',
+      'qu&eacute; es el juego y c&oacute;mo se juega'),
+     ('THE-PICTURES.html', 'LAS-IMAGENES.html', 'What the cartridge draws', 'Lo que el cartucho dibuja',
+      'every picture drawn from the ROM, with its caption',
+      'todas las im&aacute;genes dibujadas desde la ROM, con su pie'),
+     ('THE-MUSIC.html', 'LA-MUSICA.html', 'The music', 'La m&#250;sica',
+      'the tunes, from its own sound engine',
+      'las m&uacute;sicas, de su propio motor de sonido')],
+    [('CURIOSITIES.html', 'CURIOSIDADES.html', 'Curiosities', 'Curiosidades',
+      'what turned up when taking it apart, and what is still open',
+      'lo que apareci&oacute; al desmontarlo y lo que queda abierto')],
+    [('UNDER-THE-HOOD.html', 'POR-DENTRO.html', 'Under the hood', 'Por dentro',
+      'getting started, the cartridge, the code and the emulator',
+      'empezar, el cartucho, el c&oacute;digo y el emulador')],
+]
+
+VIEJAS = {
+    'FINDINGS.html': 'CURIOSITIES.html',
+    'HALLAZGOS.html': 'CURIOSIDADES.html',
+    'GETTING-STARTED.html': 'UNDER-THE-HOOD.html',
+    'EMPEZAR.html': 'POR-DENTRO.html',
+    'IN-THE-EMULATOR.html': 'UNDER-THE-HOOD.html',
+    'EN-EL-EMULADOR.html': 'POR-DENTRO.html',
+    'OPEN-QUESTIONS.html': 'CURIOSITIES.html',
+    'PREGUNTAS-ABIERTAS.html': 'CURIOSIDADES.html',
+    'THE-CARTRIDGE.html': 'UNDER-THE-HOOD.html',
+    'EL-CARTUCHO.html': 'POR-DENTRO.html',
+    'THE-CODE.html': 'UNDER-THE-HOOD.html',
+    'EL-CODIGO.html': 'POR-DENTRO.html',
+}
+
+LOGOTIPO = 'rotulo.png'
+
+PIE_LEGAL = {'es': "<em>Konami's Ping Pong</em> lo publico Konami para MSX en 1985; su numero de catalogo es RC-731 y son 16 KB. Todos los derechos sobre el juego siguen siendo de sus titulares. Este trabajo es de preservacion, estudio y documentacion, y la imagen del cartucho no se distribuye.", 'en': "<em>Konami's Ping Pong</em> was published by Konami for the MSX in 1985; its catalogue number is RC-731 and it is 16 KB. All rights in the game remain with their holders. This is preservation, study and documentation work, and the cartridge image is not distributed."}

@@ -1,8 +1,10 @@
-# Hallazgos
+# Curiosidades
+
+## Hallazgos
 
 Lo que apareció al desmontarlo, con la medida al lado de cada cosa.
 
-## La mitad derecha de la mesa no está guardada
+### La mitad derecha de la mesa no está guardada
 
 La rutina de 0x7060 copia de VRAM a VRAM pasando cada byte por 0x47A6, que le
 da la vuelta a sus ocho bits:
@@ -23,7 +25,7 @@ la hoja de patrones:
 
 Donde el primer tercio pone **KONAMI**, el reflejo pone **IMANOK**.
 
-## El cartucho se defiende: protección anticopia
+### El cartucho se defiende: protección anticopia
 
 Dos instrucciones del arranque escriben dentro del propio cartucho:
 
@@ -43,7 +45,7 @@ No es una idea suelta de este cartucho: el mismo par —una escritura sobre un
 Pazos** en su desensamblado del RC-727, donde las llamó `ReadKeys_AC` y
 `VRAM_writeAC`.
 
-## Cada fotograma lleva pegado detrás el puntero a sus patrones
+### Cada fotograma lleva pegado detrás el puntero a sus patrones
 
 El segundo descompresor, 0x5E9B, empieza así:
 
@@ -67,7 +69,7 @@ independientes**:
 Veinte fotogramas para el jugador de cerca, que se dibuja con hasta cinco
 sprites, y veinte para el del fondo, que se dibuja con dos o tres.
 
-## El reglamento del tenis de mesa, en BCD
+### El reglamento del tenis de mesa, en BCD
 
 El tanteo se lleva en decimal codificado -0x6760 suma con `add a,001h / daa`-,
 y leyéndolo así las reglas salen enteras:
@@ -88,7 +90,7 @@ Y la comprobación de los dos puntos de diferencia acepta 0x02 **y también
 0x08 y son dos puntos igual. Las dos formas que puede tomar una diferencia de
 dos, según haya acarreo de nibble o no.
 
-## Una tabla de seno, y de ella salen el seno y el coseno
+### Una tabla de seno, y de ella salen el seno y el coseno
 
 0x6EAD son 92 bytes que suben de 12 a 255, bajan, pasan por cero y vuelven a
 subir. Que es un seno está medido: los 31 valores del primer cuarto contra
@@ -98,7 +100,7 @@ Y los dos sitios que la leen -0x6E99 y 0x6EA3- están separados **31
 posiciones**, que es justo un cuarto de onda. De una sola tabla salen las dos
 funciones.
 
-## Un intérprete de rótulos con cuatro puertas
+### Un intérprete de rótulos con cuatro puertas
 
 Las dos cosas que pueden variar son si el destino se lee del guion o llega ya
 en HL, y si la máscara deja pasar los bytes o escribe ceros. Las cuatro
@@ -112,7 +114,7 @@ combinaciones tienen su entrada, y ocupan diez bytes en total:
 Con la máscara a cero, el `and c` deja el byte en cero: **el mismo guion que
 escribió el rótulo lo borra**, dejando su geometría.
 
-## El logotipo de la casa no es una imagen
+### El logotipo de la casa no es una imagen
 
 0x4A2F lo dibuja subiendo una fila en cada pasada -0xFFE0 es menos 0x20- y en
 cada una suelta tres rachas de patrones **consecutivos**: tres desde 0x40, once
@@ -123,13 +125,13 @@ anterior.
 
 Catorce pasadas, y arranca desde la fila de abajo.
 
-## Dos escrituras que no llegan a ninguna parte
+### Dos escrituras que no llegan a ninguna parte
 
 0x4013 escribe en 0x40EE y 0x4052 en 0x40F8. Las dos direcciones caen **dentro
 de la propia ROM**, que no admite escritura: los dos `ld` se ejecutan en cada
 partida y no cambian nada.
 
-## El mismo armazón que Road Fighter
+### El mismo armazón que Road Fighter
 
 No es parecido: es el mismo, pieza por pieza. El despachador con la tabla
 pegada detrás, las dos sumas de 8 sobre 16 bits, el intérprete de rótulos, el
@@ -140,7 +142,7 @@ Y los **ocho bytes de los registros del VDP son idénticos**, uno por uno:
 revés no es, por tanto, un hallazgo de este cartucho: es una pieza más del
 armazón que los dos comparten.
 
-## Lo que costó cazar
+### Lo que costó cazar
 
 Cuatro errores de dibujo que **mirar la imagen no cazaba**, y que sólo salieron
 comparando byte a byte con la VRAM del emulador:
@@ -158,3 +160,70 @@ comparando byte a byte con la VRAM del emulador:
 Después de los cuatro, el logotipo y la mesa coinciden con la VRAM del emulador
 en **cero bytes de diferencia**, y la pantalla de título en uno solo, que es el
 octavo del "KONAMI" pequeño: el volcado pilla esa animación a medias.
+
+## Preguntas abiertas
+
+Todo byte del cartucho está asignado y todas las rutinas llevan comentario,
+pero eso no quiere decir que todo esté entendido. Lo que queda sin cerrar, sin
+disimularlo:
+
+### Bloques cuyo límite está medido y cuyo uso no
+
+De éstos se sabe **quién los carga y dónde acaban** -por el cargador y por
+dónde empieza el bloque siguiente-, pero no para qué sirve cada byte:
+
+| bloque | bytes | quién lo carga |
+|---|---|---|
+| 0x4B7A | 13 | 0x4B6E, que los copia al buffer de sprites |
+| 0x4B87 | 8 | 0x419B, y son el "KONAMI" pequeño del título |
+| 0x5886 | 40 | 0x5849, ocho bytes desde 0x5886 más **tres veces** el nivel |
+| 0x5C58..0x5C6D | 21 | cuatro cargadores distintos, todos del juego de la máquina |
+| 0x6A9C / 0x6AA8 | 12 y 12 | 0x6A85 y 0x6A53, la fuerza y el alcance del golpe |
+
+El de 0x5886 es el más raro: los tramos **se solapan**, porque el índice avanza
+de tres en tres y se copian ocho bytes. Eso está medido, pero no se ha cerrado
+si el solape es intencionado o si sencillamente sobran bytes.
+
+### Los tres bloques de 0x4D0A
+
+0x4CF6 copia 21 bytes a 0xE07C desde tres arranques -0x4D0A, 0x4D1B y 0x4D2C-
+que están a **17 bytes** unos de otros. O sea que cada copia se lleva cuatro
+bytes del siguiente. Están declarados así, con el solape dicho, pero no se sabe
+si esos cuatro bytes de más los lee alguien.
+
+### Qué distingue exactamente los cinco niveles
+
+Se sabe que el nivel entra en tres sitios: la tabla de trayectorias de 0x5D37
+-cinco niveles por seis zonas-, el umbral de puntos de 0x5C5E y el pestillo del
+nivel más fácil. Lo que **no** se ha medido es cuánto se nota cada uno de los
+tres en una partida de verdad, ni cuál pesa más.
+
+### La otra tabla de doce
+
+La tabla de 0x6225 tiene doce entradas y cuadra al byte con el encaje de la
+primera entrada, igual que la de escenas. Reparte las subfases del punto. Pero
+las doce no se han recorrido una a una en el emulador para ver cuál sale
+cuándo: lo que hay es la lectura del código.
+
+### Los cuatro guiones laterales
+
+0x6D15 apunta a cuatro guiones que dibujan dos columnas verticales a los lados
+de la mesa, en diagonal. Se sabe qué pintan y quién los elige -el bit 2 del
+reloj, así que **parpadean**-, pero no qué representan: si son el público, la
+red vista de canto o el borde de la sala.
+
+### Lo que ya está cerrado y podría parecer abierto
+
+- **La VRAM al revés** no es una rareza de este cartucho: los ocho bytes de
+  registros son idénticos a los de Road Fighter, con el que comparte el
+  armazón entero. Está comprobado, no supuesto.
+- **Las dos escrituras a la ROM** de 0x4013 y 0x4052 no hacen nada, y no es que
+  falte entenderlas: la ROM no admite escritura y punto.
+- **El byte que no cuadra** en la pantalla de título contra el emulador es un
+  problema del instante del volcado, no del formato.
+
+### Si sabes algo
+
+Si conoces la respuesta a cualquiera de éstas -o encuentras un error en lo que
+está publicado-, se agradece que lo digas: la idea de esta serie es que el
+listado se pueda creer, y para eso hay que poder corregirlo.

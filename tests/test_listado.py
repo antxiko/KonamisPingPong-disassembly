@@ -558,7 +558,7 @@ class TestWeb(unittest.TestCase):
         copia y pega, y el test lo caza igual.
         """
         permitido = ("FINDINGS", "HALLAZGOS", "OPEN-QUESTIONS",
-                     "PREGUNTAS-ABIERTAS", "index")
+                     "PREGUNTAS-ABIERTAS", "CURIOSITIES", "CURIOSIDADES", "index")
         malas = []
         for ruta, texto in self.paginas.items():
             texto = sin_compartido(texto)
